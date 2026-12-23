@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ListMusic, Search, Loader2, Sparkles, Trash2 } from 'lucide-react';
+import { parseSongList } from '@/lib/song-query-parser';
 
 interface SongListInputProps {
   onProcess: (songs: string[]) => void;
@@ -14,22 +15,14 @@ interface SongListInputProps {
 export function SongListInput({ onProcess, isLoading }: SongListInputProps) {
   const [text, setText] = useState('');
 
-  // Clean lines: strip numbers like "1. ", bullets like "- ", "* ", timestamps "[03:45]"
-  const parsedSongs = text
-    .split('\n')
-    .map((line) =>
-      line
-        .replace(/^[\s\d]+[.)\]-]\s*/, '') // Numbers like 1. or 1)
-        .replace(/^[-*•]\s*/, '') // Bullets like - or •
-        .replace(/\[\d{1,2}:\d{2}(?::\d{2})?\]|\(\d{1,2}:\d{2}(?::\d{2})?\)/g, '') // Timestamps
-        .trim()
-    )
-    .filter((line) => line.length > 0);
+  // Parse lines: strip numbers, bullets, timestamps, and left-side category labels
+  const parsedSongs = parseSongList(text);
+  const ignoredCategoriesCount = parsedSongs.filter((song) => Boolean(song.category)).length;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (parsedSongs.length === 0 || isLoading) return;
-    onProcess(parsedSongs);
+    onProcess(parsedSongs.map((song) => song.raw));
   };
 
   const handleInsertSample = () => {
@@ -95,10 +88,15 @@ export function SongListInput({ onProcess, isLoading }: SongListInputProps) {
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="px-2.5 py-1 text-xs font-normal">
               {parsedSongs.length} {parsedSongs.length === 1 ? 'song detected' : 'songs detected'}
             </Badge>
+            {ignoredCategoriesCount > 0 && (
+              <Badge variant="outline" className="px-2.5 py-1 text-xs font-normal text-muted-foreground">
+                {ignoredCategoriesCount} {ignoredCategoriesCount === 1 ? 'category' : 'categories'} ignored
+              </Badge>
+            )}
             {parsedSongs.length > 50 && (
               <span className="text-xs text-amber-500 font-medium">
                 (Instant queue works best up to 50 songs per batch)
