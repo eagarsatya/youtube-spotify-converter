@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { searchYouTubeVideos } from '@/lib/youtube';
+import { parseSongLine } from '@/lib/song-query-parser';
 import { YouTubeDraftItem } from '@/types';
 
 export async function POST(request: Request) {
@@ -15,8 +16,8 @@ export async function POST(request: Request) {
 
     const results: YouTubeDraftItem[] = await Promise.all(
       safeQueries.map(async (query: string, index: number) => {
-        const cleaned = typeof query === 'string' ? query.trim() : '';
-        if (!cleaned) {
+        const parsed = typeof query === 'string' ? parseSongLine(query) : null;
+        if (!parsed) {
           return {
             id: `draft-${Date.now()}-${index}`,
             query: '',
@@ -28,22 +29,24 @@ export async function POST(request: Request) {
         }
 
         try {
-          const candidates = await searchYouTubeVideos(cleaned, 3);
+          const candidates = await searchYouTubeVideos(parsed.query, 3);
           const topMatch = candidates.length > 0 ? candidates[0] : null;
 
           return {
             id: `draft-${Date.now()}-${index}-${Math.random().toString(36).substring(2, 7)}`,
-            query: cleaned,
+            query: parsed.query,
+            category: parsed.category,
             selectedTrack: topMatch,
             candidates,
             status: candidates.length > 0 ? 'success' : 'error',
             selected: candidates.length > 0,
           } as YouTubeDraftItem;
         } catch (err) {
-          console.error(`Failed to search YouTube for: ${cleaned}`, err);
+          console.error(`Failed to search YouTube for: ${parsed.query}`, err);
           return {
             id: `draft-${Date.now()}-${index}`,
-            query: cleaned,
+            query: parsed.query,
+            category: parsed.category,
             selectedTrack: null,
             candidates: [],
             status: 'error',

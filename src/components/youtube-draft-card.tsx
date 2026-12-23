@@ -17,7 +17,7 @@ interface YouTubeDraftCardProps {
 
 export function YouTubeDraftCard({ item, onToggle, onSelectCandidate }: YouTubeDraftCardProps) {
   const [showCandidates, setShowCandidates] = useState(false);
-  const { id, query, selectedTrack, candidates, selected, status } = item;
+  const { id, query, category, selectedTrack, candidates, selected, status } = item;
   const isFound = status === 'success' && selectedTrack !== null;
 
   return (
@@ -38,9 +38,16 @@ export function YouTubeDraftCard({ item, onToggle, onSelectCandidate }: YouTubeD
           {/* Query (User text) */}
           <div className="flex items-center min-w-0 pr-2">
             <div className="w-full">
-              <span className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider block mb-0.5">
-                Your Search
-              </span>
+              <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                <span className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
+                  Your Search
+                </span>
+                {category && (
+                  <Badge variant="outline" className="text-[10px] h-4 px-1.5 font-normal text-muted-foreground">
+                    {category}
+                  </Badge>
+                )}
+              </div>
               <p className="text-sm font-medium leading-snug break-words text-foreground" title={query}>
                 {query}
               </p>
